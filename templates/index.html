@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Minecraft Resource Calculator</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><main>
+<h1>Minecraft Resource Calculator</h1>
+<p>Enter the item ID and the amount you want to craft.</p>
+<form id="calc">
+<label>Item ID <input id="item" list="items" placeholder="minecraft:diamond_chestplate" required></label>
+<datalist id="items">{% for item in item_ids %}<option value="{{item}}">{% endfor %}</datalist>
+<label>Amount <input id="amount" type="number" min="1" value="1" required></label>
+<button type="submit">Calculate</button>
+</form>
+<h2>Required resources</h2><div id="result">Enter an item and calculate.</div>
+<p><a href="/admin">Recipe administration</a></p>
+</main>
+<script>
+let recipes={};
+fetch('/api/recipes').then(r=>r.json()).then(data=>recipes=data);
+document.getElementById('calc').addEventListener('submit',e=>{
+ e.preventDefault();
+ const target=document.getElementById('item').value.trim();
+ const amount=Number(document.getElementById('amount').value);
+ if(!target||!Number.isInteger(amount)||amount<1)return;
+ const totals={}; const visiting=new Set(); let errors=[];
+ function gather(id,n){
+   const recipe=recipes[id];
+   if(!recipe){totals[id]=(totals[id]||0)+n;return;}
+   if(visiting.has(id)){errors.push('Recipe cycle detected at '+id);return;}
+   visiting.add(id);
+   const crafts=Math.ceil(n/recipe.count);
+   recipe.ingredients.forEach(ing=>gather(ing.id,crafts*ing.count));
+   visiting.delete(id);
+ }
+ gather(target,amount);
+ const el=document.getElementById('result');
+ if(errors.length){el.textContent=errors.join('; ');return;}
+ if(!Object.keys(totals).length){el.textContent='No ingredients calculated. Check the recipe.';return;}
+ el.innerHTML='<ul>'+Object.entries(totals).sort((a,b)=>a[0].localeCompare(b[0])).map(([id,n])=>'<li><code>'+escapeHtml(id)+'</code>: '+n+'</li>').join('')+'</ul>';
+});
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+</script></body></html>
