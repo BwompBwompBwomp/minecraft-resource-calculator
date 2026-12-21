@@ -1,40 +1,31 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Minecraft Resource Calculator</title><link rel="stylesheet" href="/static/style.css"></head>
-<body><main>
-<h1>Minecraft Resource Calculator</h1>
-<p>Enter the item ID and the amount you want to craft.</p>
-<form id="calc">
-<label>Item ID <input id="item" list="items" placeholder="minecraft:diamond_chestplate" required></label>
-<datalist id="items">{% for item in item_ids %}<option value="{{item}}">{% endfor %}</datalist>
-<label>Amount <input id="amount" type="number" min="1" value="1" required></label>
-<button type="submit">Calculate</button>
-</form>
-<h2>Required resources</h2><div id="result">Enter an item and calculate.</div>
-<p><a href="/admin">Recipe administration</a></p>
-</main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minecraft Resource Calculator</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><main><header><h1>Minecraft Resource Calculator</h1><a href="/admin">Recipe admin</a></header>
+<p>Enter an item ID and amount to calculate the raw materials required. Modded IDs work too (example: <code>create:cog</code>).</p>
+<section class="panel"><div class="line"><label>Item ID <input id="item" placeholder="minecraft:andesite"></label><label>Amount <input id="amount" type="number" min="1" value="1"></label><button id="calc">Calculate</button></div>
+<div id="result" aria-live="polite"></div></section></main>
 <script>
 let recipes={};
-fetch('/api/recipes').then(r=>r.json()).then(data=>recipes=data);
-document.getElementById('calc').addEventListener('submit',e=>{
- e.preventDefault();
- const target=document.getElementById('item').value.trim();
- const amount=Number(document.getElementById('amount').value);
- if(!target||!Number.isInteger(amount)||amount<1)return;
- const totals={}; const visiting=new Set(); let errors=[];
- function gather(id,n){
+fetch('/api/recipes').then(r=>r.json()).then(x=>recipes=x).catch(()=>{});
+document.querySelector('#calc').addEventListener('click',()=>{
+ const item=document.querySelector('#item').value.trim(), amount=Number(document.querySelector('#amount').value);
+ const out=document.querySelector('#result'); out.replaceChildren();
+ if(!item||!Number.isInteger(amount)||amount<1){out.textContent='Enter a valid item ID and positive amount.';return;}
+ const totals={}; let cycles=new Set();
+ function expand(id,n,path=[]){
    const recipe=recipes[id];
    if(!recipe){totals[id]=(totals[id]||0)+n;return;}
-   if(visiting.has(id)){errors.push('Recipe cycle detected at '+id);return;}
-   visiting.add(id);
-   const crafts=Math.ceil(n/recipe.count);
-   recipe.ingredients.forEach(ing=>gather(ing.id,crafts*ing.count));
-   visiting.delete(id);
+   if(path.includes(id)){cycles.add(id);totals[id]=(totals[id]||0)+n;return;}
+   const batches=Math.ceil(n/recipe.count);
+   for(const ing of recipe.ingredients) expand(ing.id,batches*ing.count,path.concat(id));
  }
- gather(target,amount);
- const el=document.getElementById('result');
- if(errors.length){el.textContent=errors.join('; ');return;}
- if(!Object.keys(totals).length){el.textContent='No ingredients calculated. Check the recipe.';return;}
- el.innerHTML='<ul>'+Object.entries(totals).sort((a,b)=>a[0].localeCompare(b[0])).map(([id,n])=>'<li><code>'+escapeHtml(id)+'</code>: '+n+'</li>').join('')+'</ul>';
+ expand(item,amount);
+ const list=document.createElement('ul');
+ Object.entries(totals).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([id,n])=>{
+   const li=document.createElement('li');li.textContent=`${id} — ${n}`;list.appendChild(li);
+ });
+ out.appendChild(document.createTextNode('Raw materials:'));out.appendChild(list);
+ if(cycles.size){const p=document.createElement('p');p.textContent='Cycle detected in recipe(s): '+[...cycles].join(', ');out.appendChild(p);}
 });
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 </script></body></html>

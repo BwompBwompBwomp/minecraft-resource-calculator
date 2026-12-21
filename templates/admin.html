@@ -1,15 +1,16 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recipe Admin</title><link rel="stylesheet" href="/static/style.css"></head><body><main><h1>Recipe administration</h1><p>Only the logged-in owner can change recipes. Saving updates the public calculator.</p>{% with messages=get_flashed_messages() %}{% for m in messages %}<p class="notice">{{m}}</p>{% endfor %}{% endwith %}
-<form method="post" action="/admin/save" id="recipe-form">
-<label>Output item ID <input name="output_id" placeholder="create:cog" required pattern="[a-z0-9_.-]+:[a-z0-9_./-]+"></label>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recipe admin</title><link rel="stylesheet" href="/static/style.css"></head><body><main><header><h1>Recipe admin</h1><a href="/">Calculator</a></header>
+{% with messages=get_flashed_messages() %}{% for m in messages %}<p class="message">{{m}}</p>{% endfor %}{% endwith %}
+<section class="panel"><h2>Add / replace recipe</h2><form method="post" action="/admin/save" id="recipe-form">
+<label>Output item ID <input name="output_id" placeholder="create:cog" pattern="[a-z0-9_.-]+:[a-z0-9_./-]+" required></label>
 <label>Output count <input name="output_count" type="number" min="1" value="1" required></label>
-<h2>Ingredients</h2><div id="ingredients">
-<div class="ingredient"><input name="ingredient_id[]" placeholder="minecraft:iron_nugget" required><input name="ingredient_count[]" type="number" min="1" value="1" required><button type="button" class="remove">Remove</button></div>
-</div><button type="button" id="add">Add ingredient</button><button type="submit">Save recipe</button>
-</form>
-<h2>Saved recipes</h2>{% if recipes %}<ul>{% for r in recipes %}<li><code>{{r.output_id}}</code> ({{r.output_count}} output) — {% for i in r.ingredients %}<code>{{i.id}}</code> × {{i.count}}{% if not loop.last %}, {% endif %}{% endfor %}
-<form method="post" action="/admin/delete" class="inline" onsubmit="return confirm('Delete this recipe?')"><input type="hidden" name="output_id" value="{{r.output_id}}"><button type="submit">Delete</button></form></li>{% endfor %}</ul>{% else %}<p>No recipes added yet.</p>{% endif %}
-<form method="post" action="/logout"><button type="submit">Log out</button></form><p><a href="/">Public calculator</a></p>
-</main><script>
-document.getElementById('add').onclick=()=>{const row=document.createElement('div');row.className='ingredient';row.innerHTML='<input name="ingredient_id[]" placeholder="namespace:item_id" required pattern="[a-z0-9_.-]+:[a-z0-9_./-]+"><input name="ingredient_count[]" type="number" min="1" value="1" required><button type="button" class="remove">Remove</button>';document.getElementById('ingredients').appendChild(row);};
-document.getElementById('ingredients').addEventListener('click',e=>{if(e.target.classList.contains('remove')){const rows=document.querySelectorAll('.ingredient');if(rows.length>1)e.target.parentElement.remove();}});
+<h3>Ingredients</h3><div id="ingredients"><div class="ingredient"><input name="ingredient_id[]" placeholder="minecraft:andesite" required><input name="ingredient_count[]" type="number" min="1" value="1" required><button type="button" class="remove">Remove</button></div></div>
+<button type="button" id="add">Add ingredient row</button><button type="submit">Save recipe</button></form></section>
+<section class="panel"><h2>Saved recipes</h2>{% if recipes %}<ul>{% for r in recipes %}<li><strong>{{r.output_id}}</strong> (output {{r.output_count}}) — {% for ing in r.ingredients %}{{ing.id}} × {{ing.count}}{% if not loop.last %}, {% endif %}{% endfor %}
+<form method="post" action="/admin/delete" class="inline" onsubmit="return confirm('Delete this recipe?')"><input type="hidden" name="output_id" value="{{r.output_id}}"><button class="danger">Delete</button></form></li>{% endfor %}</ul>{% else %}<p>No recipes yet.</p>{% endif %}</section>
+<form method="post" action="/logout"><button>Log out</button></form></main>
+<script>
+const area=document.querySelector('#ingredients');
+function row(){const d=document.createElement('div');d.className='ingredient';d.innerHTML='<input name="ingredient_id[]" placeholder="namespace:item" required><input name="ingredient_count[]" type="number" min="1" value="1" required><button type="button" class="remove">Remove</button>';return d;}
+document.querySelector('#add').addEventListener('click',()=>area.appendChild(row()));
+area.addEventListener('click',e=>{if(e.target.classList.contains('remove')&&area.children.length>1)e.target.parentElement.remove();});
 </script></body></html>
