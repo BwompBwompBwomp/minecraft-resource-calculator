@@ -5,7 +5,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-before-deploying")
-DB_PATH = os.environ.get("DATABASE_PATH", "/var/data/recipes.db")
+DB_PATH = os.environ.get("DATABASE_PATH", ""/tmp/recipes.db"")
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
